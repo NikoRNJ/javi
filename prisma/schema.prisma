@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EnrollmentStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  PAID
+  REJECTED
+  CANCELLED
+  EXPIRED
+  UNKNOWN
+}
+
+model Plan {
+  id              String       @id @default(cuid())
+  slug            String       @unique
+  name            String
+  description     String
+  price           Int
+  currency        String       @default("CLP")
+  billingPeriod   String
+  sessionsPerWeek Int
+  features        String[]
+  highlighted     Boolean      @default(false)
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  enrollments     Enrollment[]
+}
+
+model Enrollment {
+  id        String           @id @default(cuid())
+  planId    String
+  plan      Plan             @relation(fields: [planId], references: [id])
+  fullName  String
+  email     String
+  phone     String
+  rut       String?
+  message   String?
+  status    EnrollmentStatus @default(PENDING_PAYMENT)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  payments  Payment[]
+
+  @@index([email])
+  @@index([status])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  enrollmentId  String
+  enrollment    Enrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  commerceOrder String        @unique
+  amount        Int
+  currency      String        @default("CLP")
+  status        PaymentStatus @default(CREATED)
+  flowToken     String?       @unique
+  flowOrder     Int?
+  paymentUrl    String?
+  flowStatus    Int?
+  flowResponse  Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status])
+  @@index([flowOrder])
+}
